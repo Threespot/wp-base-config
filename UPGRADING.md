@@ -9,7 +9,10 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
-## Unreleased
+## 0.2.16 → 0.2.17
+
+One default changes: Nice Search is off. The new FacetWP module and SearchWP
+commands are additions; only the New Relic fix is on by default.
 
 ### Nice Search is off by default
 
