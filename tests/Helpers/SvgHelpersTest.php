@@ -6,6 +6,7 @@ use Brain\Monkey\Functions;
 use Threespot\Wp\Tests\BrainMonkeyTestCase;
 
 use function Threespot\Wp\Helpers\append_icon;
+use function Threespot\Wp\Helpers\svg;
 
 /**
  * Covers append_icon()'s text-splitting and HTML-aware edge cases.
@@ -33,6 +34,53 @@ class SvgHelpersTest extends BrainMonkeyTestCase
         );
         Functions\when('wp_strip_all_tags')->alias(fn($text) => strip_tags($text));
         Functions\when('esc_attr')->returnArg(1);
+    }
+
+    protected function tearDown(): void
+    {
+        libxml_clear_errors();
+        libxml_use_internal_errors(false);
+        parent::tearDown();
+    }
+
+    public function test_svg_ignores_libxml_errors_left_by_earlier_parsing(): void
+    {
+        $this->primeWpStubs();
+        Functions\when('do_action')->justReturn(null);
+        Functions\when('wp_json_encode')->alias('json_encode');
+
+        // Another parse earlier in the request left an error in libxml's buffer
+        libxml_use_internal_errors(true);
+        simplexml_load_string('<broken');
+
+        $this->assertStringStartsWith('<svg', svg(['file' => 'icon']));
+    }
+
+    public function test_svg_restores_libxml_internal_errors_setting(): void
+    {
+        $this->primeWpStubs();
+        Functions\when('do_action')->justReturn(null);
+        Functions\when('wp_json_encode')->alias('json_encode');
+
+        libxml_use_internal_errors(false);
+        svg(['file' => 'icon']);
+        $this->assertFalse(libxml_use_internal_errors());
+
+        // Also on the invalid-markup return
+        libxml_use_internal_errors(false);
+        $this->assertSame('', svg(['file' => 'invalid']));
+        $this->assertFalse(libxml_use_internal_errors());
+    }
+
+    public function test_svg_still_reports_invalid_markup(): void
+    {
+        $this->primeWpStubs();
+        Functions\when('wp_json_encode')->alias('json_encode');
+        Functions\expect('do_action')
+            ->once()
+            ->with('qm/error', \Mockery::pattern('/Invalid SVG markup in .*invalid\\.svg/'));
+
+        $this->assertSame('', svg(['file' => 'invalid']));
     }
 
     public function test_single_word_wraps_text_and_icon(): void
