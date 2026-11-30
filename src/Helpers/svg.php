@@ -95,17 +95,21 @@ function svg($params) {
         return svg_error('Could not read SVG file.');
     }
 
-    // Load SVG content with libxml security options
-    libxml_use_internal_errors(true);
+    // Load SVG content with libxml security options. Clear errors left by
+    // earlier parsing in the request, which would otherwise be reported as
+    // this file's, and restore the caller's error setting afterwards.
+    $use_internal_errors = libxml_use_internal_errors(true);
+    libxml_clear_errors();
     $svg = new \DOMDocument();
 
     // LIBXML_NONET prevents network access during parsing
     $svg->load($svg_path, LIBXML_NONET);
 
     $errors = libxml_get_errors();
+    libxml_clear_errors();
+    libxml_use_internal_errors($use_internal_errors);
 
     if (!empty($errors)) {
-        libxml_clear_errors();
         return svg_error('Invalid SVG markup in ' . $svg_path . ': ' . wp_json_encode($errors));
     }
 
