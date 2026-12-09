@@ -107,6 +107,7 @@ the rest of the package.
 | File | What it does | When to use it |
 | --- | --- | --- |
 | `acf-local-json-autosync.php` | On local (Lando) only, enables ACF Extended's `force_sync` module so committed `acf-json` field groups auto-import into the DB (and deleted JSON files remove their DB group) whenever the dashboard, Field Groups list, or a field group edit screen is opened. Never runs on Pantheon. | Sites using ACF Extended Pro where stale local field groups keep reverting teammates' committed changes. |
+| `lost-password-guard.php` | Stops the lost-password form from revealing whether an account exists. WordPress answers "There is no account with that username or email address" for unknown accounts; this sends unknown and real accounts to the same "check your email" page and rewords that page so it doesn't promise an email. Only changes the public login form. WordPress [treats usernames as public](https://make.wordpress.org/core/handbook/testing/reporting-security-vulnerabilities/#why-are-disclosures-of-usernames-or-user-ids-not-a-security-issue), so core won't fix this. | Sites where a pen test or security scan flags account enumeration on the lost-password form. People who mistype their email are told to check their email, but nothing arrives. |
 | `site-health-auth-guard.php` | Re-gates Pantheon's Site Health "compatibility" AJAX handler behind the `view_site_health_checks` capability. The bundled `pantheon-mu-plugin` (as of v1.5.7) registers it with no capability check, letting any authenticated user enumerate known-problematic active plugins. No-op off Pantheon, and no-op once upstream fixes it. | Pantheon sites, until [pantheon-mu-plugin](https://github.com/pantheon-systems/pantheon-mu-plugin) ships a fix — then delete it. |
 | `suppress-admin-notices.php` | Prevents specific third-party plugin admin notices (FileBird review/first-folder nags, Simple Custom Post Order rating nag, Yoast Duplicate Post welcome notice, Yoast SEO "create a redirect" upsell) from rendering. Most are stopped by short-circuiting the option each notice gates on via `pre_option_*` / `pre_site_option_*` filters. The Yoast SEO upsell has no option to override, so the file removes the hooks that add it. | Any site running those plugins; edit the arrays at the top of your copy to suppress additional notices. |
 
@@ -942,6 +943,7 @@ threespot/wp-base-config/
 ├── mu-plugins/
 │   ├── threespot-wp-base-config.php             # WP loader; symlink into web/app/mu-plugins/
 │   ├── acf-local-json-autosync.php              # optional drop-in; copy per-site — see "Standalone drop-in mu-plugins"
+│   ├── lost-password-guard.php                  # optional drop-in; copy per-site
 │   ├── site-health-auth-guard.php               # optional drop-in; copy per-site (Pantheon only)
 │   └── suppress-admin-notices.php               # optional drop-in; copy per-site and edit its lists
 ├── dist/                                        # frontend tooling configs; symlinked from each theme
