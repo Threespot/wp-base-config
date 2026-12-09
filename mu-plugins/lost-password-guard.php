@@ -7,7 +7,7 @@
  *
  * WordPress treats this as intended behavior and won't change it:
  * https://make.wordpress.org/core/handbook/testing/reporting-security-vulnerabilities/#why-are-disclosures-of-usernames-or-user-ids-not-a-security-issue
- * Pen tests still flag it (e.g. Westat, GuidePoint Security, 2026-11-20).
+ * Pen tests and security scans still flag it as account enumeration.
  *
  * Trade-off: a person who mistypes their own email address is told to check
  * their email, but no email arrives. The reworded message covers this.
