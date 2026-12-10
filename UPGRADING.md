@@ -9,6 +9,26 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.17 → 0.2.18
+
+No breaking changes. Nothing changes on a site that updates.
+
+### New optional drop-in: `mu-plugins/lost-password-guard.php`
+
+**What changed.** A new standalone mu-plugin stops the lost-password form from
+revealing whether an account exists. Unknown and real accounts both go to the
+same "check your email" page, with wording that doesn't promise an email was
+sent. Like the other standalone drop-ins, it is not loaded by `bootstrap.php`.
+
+**Action.**
+1. A site that doesn't need it does nothing.
+2. A site that needs it (for example, after a pen test flags account
+   enumeration) copies the file into `web/app/mu-plugins/` (Bedrock) or
+   `web/wp-content/mu-plugins/`, and adds a `.gitignore` exception if that
+   folder is ignored. See "Standalone drop-in mu-plugins" in `README.md`.
+
+---
+
 ## 0.2.16 → 0.2.17
 
 One default changes: Nice Search is off. The new FacetWP module and SearchWP
