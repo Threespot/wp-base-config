@@ -34,7 +34,7 @@ legacy `app/*-config.php` files did. The eleven modules cover:
 | `CriticalConfig` | Inline critical `<script>` in `<head>` — `no-js`/`js` swap, iOS / old-Safari UA classes |
 | `FacetwpConfig`  | FacetWP: New Relic off on refreshes; opt-in pager hrefs, `<select>` labels and a11y-script override. See [FacetWP](#facetwp) |
 | `LoginConfig`    | `/wp-login.php` logo URL/text and custom stylesheet enqueue |
-| `SearchwpConfig` | SearchWP: keeps ACF's field keys out of the index. See [SearchWP index](#searchwp-index) |
+| `SearchwpConfig` | SearchWP: keeps ACF's field keys out of the index, and gives FacetWP every match instead of the first 200. See [SearchWP index](#searchwp-index) and [SearchWP with FacetWP](#searchwp-with-facetwp) |
 | `SmtpConfig`     | PHPMailer override (Mailhog on Lando by default) |
 | `ThemeConfig`    | `add_theme_support` calls, archive-title cleanup, excerpt format |
 
@@ -427,6 +427,20 @@ add_filter('threespot/searchwp/skip_acf_field_keys', '__return_false');
 ```
 
 Either way, the change shows only after `wp searchwp index --rebuild`.
+
+## SearchWP with FacetWP
+
+FacetWP asks SearchWP for 200 matches at most, then filters, counts and pages
+those. A search with more says "200 results" and never shows the rest.
+`SearchwpConfig` removes the limit, as
+[FacetWP's docs](https://facetwp.com/help-center/using-facetwp-with/searchwp/#remove-the-post-limit)
+describe. To keep it:
+
+```php
+add_filter('threespot/searchwp/remove_facetwp_limit', '__return_false');
+```
+
+A site's own `searchwp\swp_query\args` filter in its theme runs later and wins.
 
 ## SearchWP engines
 
@@ -842,6 +856,7 @@ point of enqueue and the site supplies the URL.
 | `threespot/helpers/is_production`         | `is_pantheon()`             | Deprecated. Applies only to `is_production()`, on top of the `is_pantheon` filter (so a hook on `is_pantheon` changes `is_production()` too). See UPGRADING.md before moving a hook |
 | `threespot/login/header_text`             | `get_option('blogname')`    | Login logo alt text |
 | `threespot/login/header_url`              | `home_url()`                | Login logo link |
+| `threespot/searchwp/remove_facetwp_limit` | `true`                      | Gives FacetWP every SearchWP match, not the first 200. See [SearchWP with FacetWP](#searchwp-with-facetwp) |
 | `threespot/searchwp/skip_acf_field_keys`  | `true`                      | Keeps ACF's field keys out of the SearchWP index. See [SearchWP index](#searchwp-index) |
 | `threespot/smtp/config`                   | Mailhog defaults            | `host`, `port`, `auth`, `username`, `password` |
 | `threespot/smtp/should_configure`         | `PANTHEON_ENVIRONMENT === 'lando'` | Whether to override PHPMailer |

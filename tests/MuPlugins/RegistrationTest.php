@@ -296,5 +296,6 @@ class RegistrationTest extends BrainMonkeyTestCase
         SearchwpConfig::register();
 
         $this->assertFilterRegistered('searchwp\source\post\attributes\meta', [SearchwpConfig::class, 'skipAcfFieldKeys']);
+        $this->assertFilterRegistered('searchwp\swp_query\args', [SearchwpConfig::class, 'removeFacetwpLimit']);
     }
 }

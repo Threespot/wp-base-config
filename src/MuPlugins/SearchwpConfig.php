@@ -6,13 +6,16 @@ namespace Threespot\Wp\MuPlugins;
  * SearchWP fixes shared across sites.
  *
  * mu-plugins load before plugins, so register() can't tell whether SearchWP is
- * active. The hook is SearchWP's own, so it never runs without it.
+ * active. The hooks are SearchWP's own, so they never run without it.
  *
  * Filters:
- *   threespot/searchwp/skip_acf_field_keys — bool (default true) keep ACF's field keys out of the search index
+ *   threespot/searchwp/remove_facetwp_limit — bool (default true) give FacetWP every match, not the first 200
+ *   threespot/searchwp/skip_acf_field_keys  — bool (default true) keep ACF's field keys out of the search index
  */
 class SearchwpConfig
 {
+    private const DEFAULT_REMOVE_FACETWP_LIMIT = true;
+
     private const DEFAULT_SKIP_ACF_FIELD_KEYS = true;
 
     /**
@@ -21,6 +24,33 @@ class SearchwpConfig
     public static function register(): void
     {
         add_filter('searchwp\source\post\attributes\meta', [self::class, 'skipAcfFieldKeys'], 10, 2);
+        add_filter('searchwp\swp_query\args', [self::class, 'removeFacetwpLimit']);
+    }
+
+    /**
+     * Give FacetWP every match, not the first 200.
+     *
+     * FacetWP asks SearchWP for 200 matches at most, then filters, counts and
+     * pages those. A search with more says "200 results" and never shows the
+     * rest, even when a facet is chosen. FacetWP's searches carry
+     * 'facetwp' => true; other searches keep their own limit.
+     *
+     * @link https://facetwp.com/help-center/using-facetwp-with/searchwp/#remove-the-post-limit
+     *
+     * @param mixed $args SWP_Query args
+     * @return mixed
+     */
+    public static function removeFacetwpLimit($args)
+    {
+        if (!is_array($args) || empty($args['facetwp'])) {
+            return $args;
+        }
+
+        if (apply_filters('threespot/searchwp/remove_facetwp_limit', self::DEFAULT_REMOVE_FACETWP_LIMIT)) {
+            $args['posts_per_page'] = -1;
+        }
+
+        return $args;
     }
 
     /**
