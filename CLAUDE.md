@@ -21,7 +21,7 @@ Never introduce Unicode smart quotes or curly quotes in any code file (PHP, JS, 
   nothing but `require` the package's `bootstrap.php`. Do not put logic in it.
 - Every other file in `mu-plugins/` is a **standalone drop-in** (currently
   `acf-local-json-autosync.php`, `lost-password-guard.php`,
-  `searchwp-skip-acf-field-keys.php`, `site-health-auth-guard.php`,
+  `searchwp-fixes.php`, `site-health-auth-guard.php`,
   `suppress-admin-notices.php`): self-contained, never registered in
   `bootstrap.php`, copied — not symlinked — into a site's
   `web/app/mu-plugins/` only when that site needs it. The `src/MuPlugins`
