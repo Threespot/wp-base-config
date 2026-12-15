@@ -18,6 +18,7 @@ use Threespot\Wp\MuPlugins\ContentTypesConfig;
 use Threespot\Wp\MuPlugins\CriticalConfig;
 use Threespot\Wp\MuPlugins\FacetwpConfig;
 use Threespot\Wp\MuPlugins\LoginConfig;
+use Threespot\Wp\MuPlugins\SearchwpConfig;
 use Threespot\Wp\MuPlugins\SmtpConfig;
 use Threespot\Wp\MuPlugins\ThemeConfig;
 
@@ -32,6 +33,7 @@ AdminConfig::register();
 AssetConfig::register();
 CriticalConfig::register();
 FacetwpConfig::register();
+SearchwpConfig::register();
 
 if (defined('WP_CLI') && WP_CLI) {
     // Shares the `threespot` parent command with threespot/wp-fixtures
