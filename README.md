@@ -34,6 +34,7 @@ legacy `app/*-config.php` files did. The eleven modules cover:
 | `CriticalConfig` | Inline critical `<script>` in `<head>` — `no-js`/`js` swap, iOS / old-Safari UA classes |
 | `FacetwpConfig`  | FacetWP: New Relic off on refreshes; opt-in pager hrefs, `<select>` labels and a11y-script override. See [FacetWP](#facetwp) |
 | `LoginConfig`    | `/wp-login.php` logo URL/text and custom stylesheet enqueue |
+| `SearchwpConfig` | SearchWP: keeps ACF's field keys out of the index. See [SearchWP index](#searchwp-index) |
 | `SmtpConfig`     | PHPMailer override (Mailhog on Lando by default) |
 | `ThemeConfig`    | `add_theme_support` calls, archive-title cleanup, excerpt format |
 
@@ -409,6 +410,22 @@ to the page's own URL, so that URL is the address bar. A FacetWP listing
 template is refreshed through the REST API instead, so there the posted args
 are URL-decoded, which is wrong for a keyword with `+`, `%` or `&` refreshed
 before the address bar changed.
+
+## SearchWP index
+
+ACF stores a private row next to every field, holding the field's key
+(`_hotel_name` => `field_event_hotel_name`). When an engine indexes "Any Meta
+Key", SearchWP indexes that row too and splits the key into words, so a search
+for "hotel" matches every post that has the field, even where it's empty.
+
+`SearchwpConfig` keeps those rows out of the index. Other private meta (Yoast's,
+a SKU) is still indexed. It's on by default; to turn it off:
+
+```php
+add_filter('threespot/searchwp/skip_acf_field_keys', '__return_false');
+```
+
+Either way, the change shows only after `wp searchwp index --rebuild`.
 
 ## SearchWP engines
 
@@ -824,6 +841,7 @@ point of enqueue and the site supplies the URL.
 | `threespot/helpers/is_production`         | `is_pantheon()`             | Deprecated. Applies only to `is_production()`, on top of the `is_pantheon` filter (so a hook on `is_pantheon` changes `is_production()` too). See UPGRADING.md before moving a hook |
 | `threespot/login/header_text`             | `get_option('blogname')`    | Login logo alt text |
 | `threespot/login/header_url`              | `home_url()`                | Login logo link |
+| `threespot/searchwp/skip_acf_field_keys`  | `true`                      | Keeps ACF's field keys out of the SearchWP index. See [SearchWP index](#searchwp-index) |
 | `threespot/smtp/config`                   | Mailhog defaults            | `host`, `port`, `auth`, `username`, `password` |
 | `threespot/smtp/should_configure`         | `PANTHEON_ENVIRONMENT === 'lando'` | Whether to override PHPMailer |
 | `threespot/theme/excerpt_length`          | `25`                        | Words |

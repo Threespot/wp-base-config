@@ -9,6 +9,29 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.18 → 0.2.19
+
+One new default, for sites that use SearchWP. Nothing changes until the search
+index is rebuilt.
+
+### ACF field keys are left out of the SearchWP index
+
+**What changed.** The new `SearchwpConfig` module empties the private rows where
+ACF stores each field's key (`_hotel_name` => `field_event_hotel_name`) before
+SearchWP indexes them. Engines with "Any Meta Key" on were splitting those keys
+into words, so a search for a word in a field's name matched every post with
+that field. Searches for such words return fewer results after a rebuild.
+
+**Action.**
+1. A site without SearchWP, or whose engines name each meta key instead of using
+   "Any Meta Key", needs no change.
+2. Otherwise, run `wp searchwp index --rebuild` on each environment after
+   deploying. Search results are incomplete until it finishes.
+3. To keep the old behavior, add
+   `add_filter('threespot/searchwp/skip_acf_field_keys', '__return_false');`.
+
+---
+
 ## 0.2.17 → 0.2.18
 
 No breaking changes. Nothing changes on a site that updates.

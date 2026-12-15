@@ -13,6 +13,7 @@ use Threespot\Wp\MuPlugins\BlockConfig;
 use Threespot\Wp\MuPlugins\CriticalConfig;
 use Threespot\Wp\MuPlugins\FacetwpConfig;
 use Threespot\Wp\MuPlugins\LoginConfig;
+use Threespot\Wp\MuPlugins\SearchwpConfig;
 use Threespot\Wp\MuPlugins\SmtpConfig;
 use Threespot\Wp\MuPlugins\ThemeConfig;
 
@@ -288,5 +289,12 @@ class RegistrationTest extends BrainMonkeyTestCase
         // After the sites' own filters (10 and 20), so the module sees their markup
         $this->assertGreaterThan(20, $this->filters['facetwp_facet_pager_link'][0]['priority']);
         $this->assertGreaterThan(20, $this->filters['facetwp_facet_html'][0]['priority']);
+    }
+
+    public function test_searchwp_config_registers_expected_hooks(): void
+    {
+        SearchwpConfig::register();
+
+        $this->assertFilterRegistered('searchwp\source\post\attributes\meta', [SearchwpConfig::class, 'skipAcfFieldKeys']);
     }
 }
