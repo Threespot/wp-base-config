@@ -8,8 +8,8 @@ use Threespot\Wp\MuPlugins\SearchwpConfig;
 use Threespot\Wp\Tests\BrainMonkeyTestCase;
 
 /**
- * Behavior tests for SearchwpConfig::skipAcfFieldKeys(). SearchWP passes the
- * meta values as an array, even when there's only one.
+ * Behavior tests for SearchwpConfig. SearchWP passes meta values as an array,
+ * even when there's only one.
  */
 class SearchwpConfigTest extends BrainMonkeyTestCase
 {
@@ -51,6 +51,29 @@ class SearchwpConfigTest extends BrainMonkeyTestCase
     public function test_keeps_the_value_without_a_meta_key(): void
     {
         $this->assertSame(['field_a1'], SearchwpConfig::skipAcfFieldKeys(['field_a1']));
+    }
+
+    public function test_facetwp_searches_have_no_limit(): void
+    {
+        $this->assertSame(
+            ['s' => 'housing', 'posts_per_page' => -1, 'facetwp' => true],
+            SearchwpConfig::removeFacetwpLimit(['s' => 'housing', 'posts_per_page' => 200, 'facetwp' => true])
+        );
+    }
+
+    public function test_other_searches_keep_their_limit(): void
+    {
+        $args = ['s' => 'housing', 'posts_per_page' => 10];
+
+        $this->assertSame($args, SearchwpConfig::removeFacetwpLimit($args));
+    }
+
+    public function test_filter_keeps_the_facetwp_limit(): void
+    {
+        Filters\expectApplied('threespot/searchwp/remove_facetwp_limit')->once()->with(true)->andReturn(false);
+        $args = ['posts_per_page' => 200, 'facetwp' => true];
+
+        $this->assertSame($args, SearchwpConfig::removeFacetwpLimit($args));
     }
 
     public function test_filter_turns_it_off(): void

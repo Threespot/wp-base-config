@@ -11,8 +11,8 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ## 0.2.18 → 0.2.19
 
-One new default, for sites that use SearchWP. Nothing changes until the search
-index is rebuilt.
+Two new defaults, for sites that use SearchWP. The first takes effect when the
+search index is rebuilt, the second right away.
 
 ### ACF field keys are left out of the SearchWP index
 
@@ -32,6 +32,18 @@ that field. Searches for such words return fewer results after a rebuild.
 
 Sites that don't use this package can copy
 `mu-plugins/searchwp-skip-acf-field-keys.php` instead. It does the same thing.
+
+### FacetWP shows every SearchWP match
+
+**What changed.** FacetWP asks SearchWP for 200 matches at most, so a search
+with more said "200 results" and never showed the rest. `SearchwpConfig` removes
+the limit for FacetWP's searches. Other searches keep theirs.
+
+**Action.**
+1. A site that already removes the limit in its theme
+   (`searchwp\swp_query\args`) needs no change. Its filter can stay or go.
+2. To keep the limit, add
+   `add_filter('threespot/searchwp/remove_facetwp_limit', '__return_false');`.
 
 ---
 
