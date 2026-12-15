@@ -30,6 +30,9 @@ that field. Searches for such words return fewer results after a rebuild.
 3. To keep the old behavior, add
    `add_filter('threespot/searchwp/skip_acf_field_keys', '__return_false');`.
 
+Sites that don't use this package can copy
+`mu-plugins/searchwp-skip-acf-field-keys.php` instead. It does the same thing.
+
 ---
 
 ## 0.2.17 → 0.2.18
