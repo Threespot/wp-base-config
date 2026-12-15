@@ -9,6 +9,21 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.19 → 0.2.20
+
+No breaking changes. Nothing changes on a site that updates.
+
+### Standalone SearchWP file renamed: `mu-plugins/searchwp-fixes.php`
+
+**What changed.** `searchwp-skip-acf-field-keys.php` is now `searchwp-fixes.php`
+and also removes FacetWP's 200-match limit. It's for sites that don't use this
+package; sites that do already have both fixes.
+
+**Action.** None for sites on this package. A site with a copy of the old file
+should replace it with the new one.
+
+---
+
 ## 0.2.18 → 0.2.19
 
 Two new defaults, for sites that use SearchWP. The first takes effect when the
