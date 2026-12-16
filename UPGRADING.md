@@ -9,6 +9,27 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.22 → 0.2.23
+
+No breaking changes. The first view of a page with many images is faster.
+
+### Resized images are no longer opened to read their dimensions
+
+**What changed.** Better Image Sizes opens each resized file to read its width and
+height, which takes about 25 ms a file on Pantheon's network file system.
+`img_tag()` and `bis_srcset()` now check that the file exists and work out its
+dimensions from the original's. This helps when the object cache doesn't have the
+image yet, such as after a deploy, and on sites without a persistent object cache.
+The plugin still makes missing files.
+
+**Damaged files.** A resized file that isn't empty but isn't an image either used to be
+left out of the page. It now shows as a broken image. To fix one, use "Regenerate BIS
+images" on that image in the Media Library.
+
+**Action.** None. Works with Better Image Sizes 3.8 to 4.0.1, the versions our sites use.
+
+---
+
 ## 0.2.21 → 0.2.22
 
 No breaking changes. Pages with many small images load faster.

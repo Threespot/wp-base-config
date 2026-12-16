@@ -116,12 +116,73 @@ function fly_get_sizes($img_id, $sizes) {
 }
 
 /**
+ * A resized image that Better Image Sizes already made, without opening the file.
+ *
+ * The plugin opens the file to read its dimensions, which takes about 25 ms on
+ * Pantheon's network file system. They follow from the original's dimensions,
+ * so checking that the file exists is enough.
+ *
+ * A damaged file isn't noticed unless it's empty. The plugin would leave it out
+ * of the page, but noticing it means opening every file.
+ *
+ * @param int $img_id
+ * @param array{0:int, 1:int} $size  [width, height]
+ * @param array|bool $crop  What resolve_bis_crop_param() returns
+ * @return array{src: string, width: int, height: int}|null  Null when the plugin has to handle it
+ */
+function bis_existing_image($img_id, array $size, $crop) {
+    static $plugin = null;
+
+    $metadata = wp_get_attachment_metadata($img_id);
+    $original_width = (int) ($metadata['width'] ?? 0);
+    $original_height = (int) ($metadata['height'] ?? 0);
+    [$width, $height] = array_map('intval', $size);
+
+    if (
+        empty($metadata['file'])
+        || !$original_width
+        || !$original_height
+        || !class_exists('Better_image_sizes_resizer')
+        || !in_array(get_post_mime_type($img_id), BIS_ALLOWED_MIME_TYPES, true)
+    ) {
+        return null;
+    }
+
+    // The plugin never crops when either is 0
+    if (!$width || !$height) {
+        $crop = false;
+    }
+
+    // Other crops (true, 'face', named positions) are left to the plugin
+    if ($crop !== false && !(is_array($crop) && is_numeric($crop[0] ?? null) && is_numeric($crop[1] ?? null))) {
+        return null;
+    }
+
+    $plugin = $plugin ?: new \Better_image_sizes_resizer();
+    $path = $plugin->get_bis_dir($img_id) . DIRECTORY_SEPARATOR
+        . $plugin->get_bis_file_name(basename($metadata['file']), $width, $height, $crop);
+
+    // filesize() uses the answer file_exists() got. The plugin skips an empty file too.
+    if (!file_exists($path) || !filesize($path)) {
+        return null;
+    }
+
+    if (is_full_size_copy($img_id, $width, $height, $crop)) {
+        [$width, $height] = [$original_width, $original_height];
+    } elseif (!$crop) {
+        $resized = image_resize_dimensions($original_width, $original_height, $width, $height, false);
+        [$width, $height] = $resized ? [(int) $resized[4], (int) $resized[5]] : [$original_width, $original_height];
+    }
+
+    return ['src' => $plugin->get_bis_path($path), 'width' => $width, 'height' => $height];
+}
+
+/**
  * bis_get_attachment_image_src(), remembered in the object cache.
  *
- * Better Image Sizes opens the resized file on every call, to check that it
- * exists and read its dimensions. On Pantheon's network file system that can
- * take 15-40 ms, and an image needs one call per width, so a page with many
- * images (a logo strip) spends seconds on it.
+ * Better Image Sizes looks for the resized file on every call. On Pantheon's
+ * network file system that can take 15-40 ms, and an image needs one call per
+ * width, so a page with many images (a logo strip) spends seconds on it.
  *
  * All of an image's sizes share one cache entry, and each size lasts a day. The
  * URL is stored without the uploads address, because one entry can serve several
@@ -135,20 +196,21 @@ function fly_get_sizes($img_id, $sizes) {
 function bis_image_src($img_id, array $size, $crop) {
     $metadata = wp_get_attachment_metadata($img_id);
     $file = is_array($metadata) ? (string) ($metadata['file'] ?? '') : '';
+    $look_up = fn () => bis_existing_image($img_id, $size, $crop) ?? bis_get_attachment_image_src($img_id, $size, $crop);
 
     if (
         $file === ''
         || !wp_using_ext_object_cache()
         || !apply_filters('threespot/helpers/cache_image_lookups', true)
     ) {
-        return bis_get_attachment_image_src($img_id, $size, $crop);
+        return $look_up();
     }
 
     $uploads = wp_upload_dir();
     $key = ImageConfig::cacheKey((int) $img_id, $file);
 
     if ($key === '') {
-        return bis_get_attachment_image_src($img_id, $size, $crop);
+        return $look_up();
     }
 
     $lookup = $size[0] . 'x' . $size[1] . ':' . wp_json_encode($crop);
@@ -164,7 +226,7 @@ function bis_image_src($img_id, array $size, $crop) {
         ];
     }
 
-    $img = bis_get_attachment_image_src($img_id, $size, $crop);
+    $img = $look_up();
 
     if (empty($img['src']) || !str_starts_with($img['src'], $uploads['baseurl'] . '/')) {
         return $img;
