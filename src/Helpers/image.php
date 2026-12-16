@@ -123,10 +123,9 @@ function fly_get_sizes($img_id, $sizes) {
  * take 15-40 ms, and an image needs one call per width, so a page with many
  * images (a logo strip) spends seconds on it.
  *
- * All of an image's sizes share one cache entry. The URL is stored without the
- * uploads address, because the same entry can serve several domains.
- * ImageConfig clears entries when the resized files change. Does nothing
- * without a persistent object cache.
+ * All of an image's sizes share one cache entry, and each size lasts a day. The
+ * URL is stored without the uploads address, because one entry can serve several
+ * domains. Does nothing without a persistent object cache.
  *
  * @param int $img_id
  * @param array{0:int, 1:int} $size  [width, height]
@@ -134,28 +133,49 @@ function fly_get_sizes($img_id, $sizes) {
  * @return array{src?: string, width?: int, height?: int}
  */
 function bis_image_src($img_id, array $size, $crop) {
-    if (!wp_using_ext_object_cache() || !apply_filters('threespot/helpers/cache_image_lookups', true)) {
+    $metadata = wp_get_attachment_metadata($img_id);
+    $file = is_array($metadata) ? (string) ($metadata['file'] ?? '') : '';
+
+    if (
+        $file === ''
+        || !wp_using_ext_object_cache()
+        || !apply_filters('threespot/helpers/cache_image_lookups', true)
+    ) {
         return bis_get_attachment_image_src($img_id, $size, $crop);
     }
 
-    $group = ImageConfig::CACHE_GROUP;
-    $key = ImageConfig::cacheKey((int) $img_id);
-    $base_url = (string) (wp_upload_dir()['baseurl'] ?? '');
+    $uploads = wp_upload_dir();
+    $key = ImageConfig::cacheKey((int) $img_id, $file);
     $lookup = $size[0] . 'x' . $size[1] . ':' . wp_json_encode($crop);
 
-    $found = wp_cache_get($key, $group);
+    $found = wp_cache_get($key, ImageConfig::CACHE_GROUP);
     $found = is_array($found) ? $found : [];
 
-    if (isset($found[$lookup])) {
-        return ['src' => $base_url . $found[$lookup]['src']] + $found[$lookup];
+    if (isset($found[$lookup]) && $found[$lookup]['expires'] > time()) {
+        return [
+            'src' => $uploads['baseurl'] . $found[$lookup]['path'],
+            'width' => $found[$lookup]['width'],
+            'height' => $found[$lookup]['height'],
+        ];
     }
 
     $img = bis_get_attachment_image_src($img_id, $size, $crop);
 
-    // Keep only a file in uploads. An empty result means the file couldn't be made, so try again next time.
-    if (!empty($img['src']) && $base_url !== '' && str_starts_with($img['src'], $base_url . '/')) {
-        $found[$lookup] = ['src' => substr($img['src'], strlen($base_url))] + $img;
-        wp_cache_set($key, $found, $group, DAY_IN_SECONDS);
+    if (empty($img['src']) || !str_starts_with($img['src'], $uploads['baseurl'] . '/')) {
+        return $img;
+    }
+
+    $path = substr($img['src'], strlen($uploads['baseurl']));
+
+    // The plugin returns a URL even when it couldn't save the file. Don't keep that, so the next view tries again.
+    if (file_exists($uploads['basedir'] . $path)) {
+        $found[$lookup] = [
+            'path' => $path,
+            'width' => $img['width'],
+            'height' => $img['height'],
+            'expires' => time() + DAY_IN_SECONDS,
+        ];
+        wp_cache_set($key, $found, ImageConfig::CACHE_GROUP, DAY_IN_SECONDS);
     }
 
     return $img;

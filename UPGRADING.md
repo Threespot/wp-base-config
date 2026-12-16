@@ -19,8 +19,8 @@ persistent object cache (Redis).
 **What changed.** Better Image Sizes opens the resized file each time a page
 prints an image, once per width. That is slow on Pantheon's network file system.
 `img_tag()` and `bis_srcset()` now keep each result in the object cache for a
-day. The entry is cleared when an image is deleted, replaced, edited or
-regenerated, and when someone opens Tools > Better image sizes.
+day. An image that's edited, replaced or deleted is looked up again right away,
+and deleting resized files in Tools > Better image sizes clears every entry.
 
 **Action.**
 1. None for most sites. A site without a persistent object cache sees no change.
