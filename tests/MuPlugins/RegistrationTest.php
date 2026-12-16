@@ -12,6 +12,7 @@ use Threespot\Wp\MuPlugins\AssetConfig;
 use Threespot\Wp\MuPlugins\BlockConfig;
 use Threespot\Wp\MuPlugins\CriticalConfig;
 use Threespot\Wp\MuPlugins\FacetwpConfig;
+use Threespot\Wp\MuPlugins\ImageConfig;
 use Threespot\Wp\MuPlugins\LoginConfig;
 use Threespot\Wp\MuPlugins\SearchwpConfig;
 use Threespot\Wp\MuPlugins\SmtpConfig;
@@ -297,5 +298,14 @@ class RegistrationTest extends BrainMonkeyTestCase
 
         $this->assertFilterRegistered('searchwp\source\post\attributes\meta', [SearchwpConfig::class, 'skipAcfFieldKeys']);
         $this->assertFilterRegistered('searchwp\swp_query\args', [SearchwpConfig::class, 'removeFacetwpLimit']);
+    }
+
+    public function test_image_config_registers_expected_hooks(): void
+    {
+        ImageConfig::register();
+
+        $this->assertActionRegistered('delete_attachment', [ImageConfig::class, 'clearImage']);
+        $this->assertFilterRegistered('wp_update_attachment_metadata', [ImageConfig::class, 'clearUpdatedImage']);
+        $this->assertActionRegistered('load-tools_page_better-image-sizes/better-image-sizes', [ImageConfig::class, 'clearAllAfterPage']);
     }
 }
