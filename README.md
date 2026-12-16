@@ -34,6 +34,7 @@ legacy `app/*-config.php` files did. The eleven modules cover:
 | `CriticalConfig` | Inline critical `<script>` in `<head>` — `no-js`/`js` swap, iOS / old-Safari UA classes |
 | `FacetwpConfig`  | FacetWP: New Relic off on refreshes; opt-in pager hrefs, `<select>` labels and a11y-script override. See [FacetWP](#facetwp) |
 | `LoginConfig`    | `/wp-login.php` logo URL/text and custom stylesheet enqueue |
+| `ImageConfig` | Clears the cached image lookups that `img_tag()` and `bis_srcset()` keep in the object cache when an image's files change, so pages with many images don't reopen every file on each view |
 | `SearchwpConfig` | SearchWP: keeps ACF's field keys out of the index, and gives FacetWP every match instead of the first 200. See [SearchWP index](#searchwp-index) and [SearchWP with FacetWP](#searchwp-with-facetwp) |
 | `SmtpConfig`     | PHPMailer override (Mailhog on Lando by default) |
 | `ThemeConfig`    | `add_theme_support` calls, archive-title cleanup, excerpt format |
@@ -850,6 +851,7 @@ point of enqueue and the site supplies the URL.
 | `threespot/facetwp/pager_link_hrefs`      | `false`                     | Gives FacetWP pager links a real `href` |
 | `threespot/facetwp/select_label_id`       | `'facet-label-<name>'`      | Id a facet's `<select>` points at; receives the facet array. `''` skips the facet |
 | `threespot/facetwp/select_labelledby`     | `false`                     | Adds `aria-labelledby` to dropdown, sort and results-per-page `<select>`s |
+| `threespot/helpers/cache_image_lookups`   | `true`                      | Keeps the URL and size of each resized image in the object cache for a day. Needs a persistent object cache |
 | `threespot/helpers/excluded_post_types`   | `['ifso_triggers']`         | Post types stripped from `get_custom_post_types()` |
 | `threespot/helpers/is_live_env`           | `PANTHEON_ENVIRONMENT === 'live'` | Return value of `is_live_env()` |
 | `threespot/helpers/is_pantheon`           | `PANTHEON_ENVIRONMENT` set and not `'lando'` | Return value of `is_pantheon()` |
@@ -1001,6 +1003,7 @@ threespot/wp-base-config/
     │   ├── CriticalConfig.php
     │   ├── FacetwpConfig.php
     │   ├── LoginConfig.php
+    │   ├── ImageConfig.php
     │   ├── SearchwpConfig.php
     │   ├── SmtpConfig.php
     │   └── ThemeConfig.php

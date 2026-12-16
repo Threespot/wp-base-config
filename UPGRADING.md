@@ -9,6 +9,29 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.20 → 0.2.21
+
+No breaking changes. Pages with many images load faster on sites with a
+persistent object cache (Redis).
+
+### Image lookups are kept in the object cache
+
+**What changed.** Better Image Sizes opens the resized file each time a page
+prints an image, once per width. That is slow on Pantheon's network file system.
+`img_tag()` and `bis_srcset()` now keep each result in the object cache for a
+day. The entry is cleared when an image is deleted, replaced, edited or
+regenerated, and when someone opens Tools > Better image sizes.
+
+**Action.**
+1. None for most sites. A site without a persistent object cache sees no change.
+2. After copying files between environments, or deleting
+   `uploads/bis-images` by hand, flush the object cache. Otherwise a page can
+   link to a missing image for up to a day.
+3. To turn it off, add
+   `add_filter('threespot/helpers/cache_image_lookups', '__return_false');`.
+
+---
+
 ## 0.2.19 → 0.2.20
 
 No breaking changes. Nothing changes on a site that updates.

@@ -2,6 +2,8 @@
 
 namespace Threespot\Wp\Helpers;
 
+use Threespot\Wp\MuPlugins\ImageConfig;
+
 /**
  * Calculate height from width based on aspect ratio.
  *
@@ -114,6 +116,52 @@ function fly_get_sizes($img_id, $sizes) {
 }
 
 /**
+ * bis_get_attachment_image_src(), remembered in the object cache.
+ *
+ * Better Image Sizes opens the resized file on every call, to check that it
+ * exists and read its dimensions. On Pantheon's network file system that can
+ * take 15-40 ms, and an image needs one call per width, so a page with many
+ * images (a logo strip) spends seconds on it.
+ *
+ * All of an image's sizes share one cache entry. The URL is stored without the
+ * uploads address, because the same entry can serve several domains.
+ * ImageConfig clears entries when the resized files change. Does nothing
+ * without a persistent object cache.
+ *
+ * @param int $img_id
+ * @param array{0:int, 1:int} $size  [width, height]
+ * @param array|bool $crop  What resolve_bis_crop_param() returns
+ * @return array{src?: string, width?: int, height?: int}
+ */
+function bis_image_src($img_id, array $size, $crop) {
+    if (!wp_using_ext_object_cache() || !apply_filters('threespot/helpers/cache_image_lookups', true)) {
+        return bis_get_attachment_image_src($img_id, $size, $crop);
+    }
+
+    $group = ImageConfig::CACHE_GROUP;
+    $key = ImageConfig::cacheKey((int) $img_id);
+    $base_url = (string) (wp_upload_dir()['baseurl'] ?? '');
+    $lookup = $size[0] . 'x' . $size[1] . ':' . wp_json_encode($crop);
+
+    $found = wp_cache_get($key, $group);
+    $found = is_array($found) ? $found : [];
+
+    if (isset($found[$lookup])) {
+        return ['src' => $base_url . $found[$lookup]['src']] + $found[$lookup];
+    }
+
+    $img = bis_get_attachment_image_src($img_id, $size, $crop);
+
+    // Keep only a file in uploads. An empty result means the file couldn't be made, so try again next time.
+    if (!empty($img['src']) && $base_url !== '' && str_starts_with($img['src'], $base_url . '/')) {
+        $found[$lookup] = ['src' => substr($img['src'], strlen($base_url))] + $img;
+        wp_cache_set($key, $found, $group, DAY_IN_SECONDS);
+    }
+
+    return $img;
+}
+
+/**
  * Generate "srcset" attribute using array of image sizes (see IMAGE_SIZES constant).
  * Compatible with Better Image Sizes plugin.
  *
@@ -165,12 +213,12 @@ function bis_srcset($img_id, $sizes, $focal_point = null) {
             $crop = $size[2] ?? true;
 
             $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-            $img = bis_get_attachment_image_src($img_id, [$width, $height], $crop_param);
+            $img = bis_image_src($img_id, [$width, $height], $crop_param);
         } elseif (isset($all_sizes[$size])) {
             list($width, $height, $crop) = $all_sizes[$size];
 
             $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-            $img = bis_get_attachment_image_src($img_id, [$width, $height], $crop_param);
+            $img = bis_image_src($img_id, [$width, $height], $crop_param);
         } else {
             // Fallback for sites still on the legacy Fly Dynamic Image Resizer plugin
             $img = fly_get_attachment_image_src($img_id, $size);
@@ -301,12 +349,12 @@ function img_tag($img_id, array $attrs = []) {
                     $crop = $img_size[2] ?? true;
 
                     $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-                    $img_src = bis_get_attachment_image_src($img_id, [$width, $height], $crop_param);
+                    $img_src = bis_image_src($img_id, [$width, $height], $crop_param);
                 } elseif (isset($all_sizes[$img_size])) {
                     list($width, $height, $crop) = $all_sizes[$img_size];
 
                     $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-                    $img_src = bis_get_attachment_image_src($img_id, [$width, $height], $crop_param);
+                    $img_src = bis_image_src($img_id, [$width, $height], $crop_param);
                 } else {
                     $img_src = fly_get_attachment_image_src($img_id, $img_size);
                 }
