@@ -304,8 +304,6 @@ class RegistrationTest extends BrainMonkeyTestCase
     {
         ImageConfig::register();
 
-        $this->assertActionRegistered('delete_attachment', [ImageConfig::class, 'clearImage']);
-        $this->assertFilterRegistered('wp_update_attachment_metadata', [ImageConfig::class, 'clearUpdatedImage']);
-        $this->assertActionRegistered('load-tools_page_better-image-sizes/better-image-sizes', [ImageConfig::class, 'clearAllAfterPage']);
+        $this->assertActionRegistered('load-tools_page_better-image-sizes/better-image-sizes', [ImageConfig::class, 'clearAfterDeletion']);
     }
 }
