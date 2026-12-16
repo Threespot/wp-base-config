@@ -906,7 +906,7 @@ All live in the `Threespot\Wp\Helpers` namespace, autoloaded via Composer.
 | File | Functions |
 |---|---|
 | `general.php` | `is_pantheon`, `is_live_env`, `bytes_to_human_size`, `strip_p_tags`, `is_external`, `nowrap`, `trim_excerpt`, `clean_wysiwyg_markup`, `strip_quotes`, `obfuscate`, `get_custom_post_types`, `format_video_iframe` (plus the deprecated `is_production`, which wraps `is_pantheon` and also applies its own filter) |
-| `image.php`   | `calculate_height`, `get_registered_image_sizes`, `blank_gif`, `get_image_file_type`, `bis_get_sizes`, `bis_srcset`, `buildAttributes`, `img_tag`, `get_img_alt`, `get_img_focal_point`, `resolve_bis_crop_param`, `set_img_alt` (plus `fly_*` deprecated aliases) |
+| `image.php`   | `calculate_height`, `get_registered_image_sizes`, `blank_gif`, `get_image_file_type`, `bis_get_sizes`, `is_full_size_copy`, `bis_srcset`, `buildAttributes`, `img_tag`, `get_img_alt`, `get_img_focal_point`, `resolve_bis_crop_param`, `set_img_alt` (plus `fly_*` deprecated aliases) |
 | `facetwp.php` | `facetwp_request_get`, `facetwp_page_path`, `facetwp_page_query_args`, `facetwp_add_href`, `facetwp_add_labelledby`, `facetwp_hidden_vars`. See [FacetWP](#facetwp) |
 | `svg.php`     | `svg`, `append_icon` |
 | `taxonomy.php` | `get_primary_term` |
