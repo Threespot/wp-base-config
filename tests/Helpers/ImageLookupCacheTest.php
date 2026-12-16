@@ -29,6 +29,10 @@ class ImageLookupCacheTest extends BrainMonkeyTestCase
             define('DAY_IN_SECONDS', 86400);
         }
 
+        if (!defined('MINUTE_IN_SECONDS')) {
+            define('MINUTE_IN_SECONDS', 60);
+        }
+
         $this->cache = [];
         $this->lookups = 0;
         $this->baseDir = sys_get_temp_dir() . '/image-lookups-' . uniqid();
@@ -192,6 +196,14 @@ class ImageLookupCacheTest extends BrainMonkeyTestCase
         $_GET['delete-bis-image'] = '';
         ImageConfig::clearAfterDeletion();
         $this->assertSame(1, $hooked);
+
+        bis_image_src(7, [160, 0], false);
+        bis_image_src(7, [160, 0], false);
+        $this->assertSame(2, $this->lookups, 'The cache is off while files are deleted');
+        ImageConfig::clearAll();
+        bis_image_src(7, [160, 0], false);
+        bis_image_src(7, [160, 0], false);
+        $this->assertSame(3, $this->lookups, 'and on again afterward');
 
         Functions\when('current_user_can')->justReturn(false);
         ImageConfig::clearAfterDeletion();

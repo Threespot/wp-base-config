@@ -146,6 +146,11 @@ function bis_image_src($img_id, array $size, $crop) {
 
     $uploads = wp_upload_dir();
     $key = ImageConfig::cacheKey((int) $img_id, $file);
+
+    if ($key === '') {
+        return bis_get_attachment_image_src($img_id, $size, $crop);
+    }
+
     $lookup = $size[0] . 'x' . $size[1] . ':' . wp_json_encode($crop);
 
     $found = wp_cache_get($key, ImageConfig::CACHE_GROUP);
