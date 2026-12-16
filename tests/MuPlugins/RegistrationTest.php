@@ -246,6 +246,8 @@ class RegistrationTest extends BrainMonkeyTestCase
         // Top-level side effects
         $this->assertFilterRegistered('admin_footer_text', '__return_null');
         $this->assertFilterRegistered('xmlrpc_enabled', '__return_false');
+        // Sites opt out with remove_filter(..., '__return_false'), so the callback must stay a named function
+        $this->assertFilterRegistered('acp/addon/gravityforms/active', '__return_false');
 
         // remove_action('wp_head', 'wp_generator') is a top-level side effect of register()
         $removed = false;

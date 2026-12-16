@@ -325,6 +325,19 @@ Scope the `WHERE` clause deliberately — it cannot distinguish posts closed by
 this package from posts an editor closed on purpose. Back up before running it
 on production, and note that Pantheon's table prefix may not be `wp_`.
 
+### Gravity Forms entries
+
+Admin Columns Pro replaces the columns on the Gravity Forms entries table with its
+own, and adds filters, inline editing and export. `AdminConfig` turns that off, so
+the table works the way Gravity Forms built it. Admin Columns Pro still works on
+every other screen.
+
+To keep Admin Columns Pro on the entries table, add this to the theme, outside any hook:
+
+```php
+remove_filter('acp/addon/gravityforms/active', '__return_false');
+```
+
 ### Calling helper functions from templates
 
 Helpers live in the `Threespot\Wp\Helpers` namespace. Import once and use

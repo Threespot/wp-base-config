@@ -9,6 +9,27 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.23 → 0.2.24
+
+No public names changed, but a default did: check sites that use Admin Columns Pro
+with Gravity Forms.
+
+### Admin Columns Pro is off on the Gravity Forms entries table
+
+**What changed.** `AdminConfig` now returns `false` for Admin Columns Pro's
+`acp/addon/gravityforms/active` filter. The entries table shows Gravity Forms' own
+columns, without Admin Columns Pro's columns, filters, inline editing or export.
+Other screens don't change.
+
+**Action.** None for most sites. If editors use Admin Columns Pro on the entries
+table, add this to the theme, outside any hook, before updating:
+
+```php
+remove_filter('acp/addon/gravityforms/active', '__return_false');
+```
+
+---
+
 ## 0.2.22 → 0.2.23
 
 No breaking changes. The first view of a page with many images is faster.

@@ -145,6 +145,8 @@ class AdminConfig
         // `wp_loaded`, not `admin_init` — see disableCommentSupport() for why.
         add_action('wp_loaded', [self::class, 'disableCommentSupport']);
 
+        // Keep Admin Columns Pro off the Gravity Forms entries table. To opt out, see "Gravity Forms entries" in README.md.
+        add_filter('acp/addon/gravityforms/active', '__return_false');
         add_filter('admin_footer_text', '__return_null');// remove admin footer text
         add_filter('option_wpseo', [self::class, 'hideYoastSearchEnginesDiscouragedNotice']);
         add_filter('register_taxonomy_args', [self::class, 'hideTaxonomiesFromNavMenus'], 10, 2);
