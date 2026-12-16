@@ -9,6 +9,24 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.21 → 0.2.22
+
+No breaking changes. Pages with many small images load faster.
+
+### `srcset` widths larger than the original image share one file
+
+**What changed.** Better Image Sizes doesn't enlarge images, so each width larger
+than the original was the same image saved again under another name. A 200px photo
+could have seven such copies, each made and checked while the page was built.
+`img_tag()` and `bis_srcset()` now use one file for all of them. The `srcset` lists
+the same widths as before, and visitors get the same image.
+
+**Action.** None. A site that turned off "Disable upscaling" in Tools > Better image
+sizes still gets a file for every cropped width. The extra files already in
+`uploads/bis-images` do no harm.
+
+---
+
 ## 0.2.20 → 0.2.21
 
 No breaking changes. Pages with many images load faster on sites with a

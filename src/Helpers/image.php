@@ -187,6 +187,42 @@ function bis_image_src($img_id, array $size, $crop) {
 }
 
 /**
+ * Whether a size would only be another copy of the original image.
+ *
+ * Better Image Sizes doesn't enlarge images, so every size larger than the
+ * original is the same image saved under another name.
+ *
+ * @param int $img_id
+ * @param int $width   0 means any width
+ * @param int $height  0 means any height
+ * @param array|bool $crop  What resolve_bis_crop_param() returns
+ * @return bool
+ */
+function is_full_size_copy($img_id, $width, $height, $crop) {
+    $metadata = wp_get_attachment_metadata($img_id);
+    $original_width = (int) ($metadata['width'] ?? 0);
+    $original_height = (int) ($metadata['height'] ?? 0);
+
+    if (!$original_width || !$original_height) {
+        return false;
+    }
+
+    // The plugin never crops when either is 0
+    if (!$crop || !$width || !$height) {
+        return (!$width || $width >= $original_width) && (!$height || $height >= $original_height);
+    }
+
+    if (!(int) get_option('bis_disabled_upscaling', 1)) {
+        return false;
+    }
+
+    // When a crop is larger in either direction, the plugin saves the whole image, not cropped
+    return $width > $original_width
+        || $height > $original_height
+        || ((int) $width === $original_width && (int) $height === $original_height);
+}
+
+/**
  * Generate "srcset" attribute using array of image sizes (see IMAGE_SIZES constant).
  * Compatible with Better Image Sizes plugin.
  *
@@ -225,6 +261,17 @@ function bis_srcset($img_id, $sizes, $focal_point = null) {
 
     $srcset = [];
     $all_sizes = get_registered_image_sizes();
+    $full_size_copy = null;
+
+    // Copies of the original share one file, so PHP doesn't make and check the same image once per width.
+    // Each keeps its own "w" value, because the browser works out the image's natural size from it.
+    $srcset_image = function ($width, $height, $crop) use ($img_id, &$full_size_copy) {
+        if (!is_full_size_copy($img_id, $width, $height, $crop)) {
+            return bis_image_src($img_id, [$width, $height], $crop);
+        }
+
+        return $full_size_copy = $full_size_copy ?: bis_image_src($img_id, [$width, $height], $crop);
+    };
 
     // Three ways a size can be specified, tried in order:
     //   1. Custom inline definition — [width, height, crop?] tuple
@@ -238,12 +285,12 @@ function bis_srcset($img_id, $sizes, $focal_point = null) {
             $crop = $size[2] ?? true;
 
             $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-            $img = bis_image_src($img_id, [$width, $height], $crop_param);
+            $img = $srcset_image($width, $height, $crop_param);
         } elseif (isset($all_sizes[$size])) {
             list($width, $height, $crop) = $all_sizes[$size];
 
             $crop_param = resolve_bis_crop_param($img_id, $crop, $focal_point);
-            $img = bis_image_src($img_id, [$width, $height], $crop_param);
+            $img = $srcset_image($width, $height, $crop_param);
         } else {
             // Fallback for sites still on the legacy Fly Dynamic Image Resizer plugin
             $img = fly_get_attachment_image_src($img_id, $size);
