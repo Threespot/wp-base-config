@@ -847,6 +847,7 @@ point of enqueue and the site supplies the URL.
 | `threespot/admin/allow_svg_uploads`       | `true`                      | Adds `image/svg+xml` to `upload_mimes` |
 | `threespot/admin/fields_css_hooks`        | (dashboard, edit, post hooks) | Admin hooks where `fields_css_url` is enqueued |
 | `threespot/admin/is_internal_user`        | `false`                     | Predicate `fn($_, $user) => bool`. Receives current `WP_User`. |
+| `threespot/admin/public_rest_users`       | `false`                     | `true` lets visitors who can't edit posts read `/wp/v2/users`. See `AdminConfig::hideRestUsers()`. |
 | `threespot/admin/redirect_comments_screen` | `true`                     | Redirects `edit-comments.php` to the dashboard. See [Comments](#comments). |
 | `threespot/admin/screen_options_per_page` | `50`                        | Default screen-options page size for new users |
 | `threespot/admin/tinymce_body_class`      | `'u-richtext'`              | TinyMCE iframe body class |

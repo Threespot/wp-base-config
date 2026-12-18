@@ -9,6 +9,28 @@ agent can be pointed at this file and asked to bring a site up to date.
 
 ---
 
+## 0.2.24 → 0.2.25
+
+No public names changed, but a default did: check sites that read users through the REST API
+without logging in.
+
+### The REST users routes are for staff only
+
+**What changed.** `AdminConfig` now answers `/wp/v2/users` and `/wp/v2/users/<id>` with a 401
+(403 when logged in) for anyone who can't edit posts. Logged out, core listed every user
+with a published post, and their slugs come from login names or emails. `_embed=author`
+now leaves out the author for those visitors. The block editor's author picker still works,
+and logged-in users can still read their own record (`/wp/v2/users/me`).
+
+**Action.** None for most sites. If a site's front end or an outside service reads users
+through REST without logging in, add this to the theme before updating:
+
+```php
+add_filter('threespot/admin/public_rest_users', '__return_true');
+```
+
+---
+
 ## 0.2.23 → 0.2.24
 
 No public names changed, but a default did: check sites that use Admin Columns Pro
