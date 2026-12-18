@@ -37,6 +37,8 @@ use function Threespot\Wp\Helpers\get_custom_post_types;
  *                                                     disableCommentSupport() below.
  *   threespot/admin/redirect_comments_screen        — bool (default true) redirect edit-comments.php to the dashboard
  *   threespot/admin/allow_svg_uploads               — bool (default true)
+ *   threespot/admin/public_rest_users               — bool (default false) let visitors who can't edit posts
+ *                                                     read the REST users routes. See hideRestUsers().
  */
 class AdminConfig
 {
@@ -150,6 +152,7 @@ class AdminConfig
         add_filter('admin_footer_text', '__return_null');// remove admin footer text
         add_filter('option_wpseo', [self::class, 'hideYoastSearchEnginesDiscouragedNotice']);
         add_filter('register_taxonomy_args', [self::class, 'hideTaxonomiesFromNavMenus'], 10, 2);
+        add_filter('rest_request_before_callbacks', [self::class, 'hideRestUsers'], 10, 3);
         add_filter('robots_txt', [self::class, 'customizeRobotsTxt'], 100000, 2);
         add_filter('site_status_tests', [self::class, 'removeSiteStatusTests']);
         add_filter('tiny_mce_before_init', [self::class, 'customizeTinyMce']);
@@ -624,5 +627,63 @@ class AdminConfig
 
         $mimes['svg'] = 'image/svg+xml';
         return $mimes;
+    }
+
+    /**
+     * Block the REST users routes (`/wp/v2/users`, `/wp/v2/users/<id>`) for anyone who
+     * can't edit posts. Logged out, core lists every user with a published post, and the
+     * slugs it shows are made from login names or emails (`jsmith`, `jsmithexample-com`),
+     * which is half of what a password-guessing attack needs.
+     *
+     * Runs on `rest_request_before_callbacks`, so it also covers `_embed=author` and batch
+     * requests. The block editor's author picker still works, because editors can edit
+     * posts. Every logged-in user can still read their own record (`/wp/v2/users/me`).
+     * A site that shows users publicly through REST opts out:
+     * `add_filter('threespot/admin/public_rest_users', '__return_true');`
+     *
+     * @param mixed            $response Result so far: null, or a WP_Error from validation.
+     * @param array<mixed>     $handler  Route handler (unused).
+     * @param \WP_REST_Request $request  The request being served.
+     * @return mixed The response unchanged, or a WP_Error when the route is hidden.
+     */
+    public static function hideRestUsers($response, $handler, $request)
+    {
+        if (is_wp_error($response) || apply_filters('threespot/admin/public_rest_users', false)) {
+            return $response;
+        }
+
+        $can_edit_posts = current_user_can('edit_posts') || current_user_can('list_users');
+
+        if (!self::isRestUsersRouteHidden($request->get_route(), $can_edit_posts, get_current_user_id())) {
+            return $response;
+        }
+
+        return new \WP_Error(
+            'rest_user_cannot_view',
+            __('Sorry, you are not allowed to list users.'),
+            ['status' => rest_authorization_required_code()]
+        );
+    }
+
+    /**
+     * Whether hideRestUsers() blocks a REST route. Kept apart from the WordPress calls so
+     * it can be tested on its own. Routes match case-insensitively, as core matches them.
+     *
+     * @param string $route          REST route, e.g. `/wp/v2/users/12`.
+     * @param bool   $can_edit_posts Whether the current user can edit posts or list users.
+     * @param int    $user_id        Current user ID, 0 when logged out.
+     */
+    public static function isRestUsersRouteHidden(string $route, bool $can_edit_posts, int $user_id): bool
+    {
+        if ($can_edit_posts || !preg_match('#^/wp/v2/users(?:/|$)#i', $route)) {
+            return false;
+        }
+
+        // Your own record, by `me` or by ID (core still checks the rest).
+        if (preg_match('#^/wp/v2/users/me(?:/|$)#i', $route)) {
+            return false;
+        }
+
+        return !($user_id > 0 && preg_match('#^/wp/v2/users/' . $user_id . '(?:/|$)#', $route));
     }
 }

@@ -229,6 +229,7 @@ class RegistrationTest extends BrainMonkeyTestCase
         $this->assertFilterRegistered('register_taxonomy_args', [AdminConfig::class, 'hideTaxonomiesFromNavMenus']);
         $this->assertFilterRegistered('upload_mimes', [AdminConfig::class, 'allowSvgUploads']);
         $this->assertFilterRegistered('option_wpseo', [AdminConfig::class, 'hideYoastSearchEnginesDiscouragedNotice']);
+        $this->assertFilterRegistered('rest_request_before_callbacks', [AdminConfig::class, 'hideRestUsers']);
 
         // Comment support is stripped on wp_loaded, NOT admin_init — admin_init
         // never fires under WP-CLI / REST / the front end, which made the
